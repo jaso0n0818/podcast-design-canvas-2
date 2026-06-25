@@ -69,6 +69,45 @@
     };
   }
 
+  // Pick the next sensible, unused speaker role: Host first, then Guest 1,
+  // Guest 2, Guest 3 … always filling the lowest free slot, so a removed
+  // "Guest 1" is reused before jumping to "Guest 3". `used` may be an array of
+  // role strings or a Set of them.
+  function nextAvailableRole(used) {
+    const taken =
+      used instanceof Set
+        ? used
+        : new Set((Array.isArray(used) ? used : []).map(trim).filter(Boolean));
+    if (!taken.has("Host")) {
+      return "Host";
+    }
+    for (let n = 1; ; n += 1) {
+      const role = `Guest ${n}`;
+      if (!taken.has(role)) {
+        return role;
+      }
+    }
+  }
+
+  // Guarantee every speaker carries a unique role label. Any blank or duplicate
+  // role (which can otherwise appear after removing and re-adding sources in any
+  // order) is reassigned to the next available label, so the cards, tabs, and
+  // setup summary never show two of the same bucket.
+  function dedupeSpeakerRoles(speakers) {
+    const list = Array.isArray(speakers) ? speakers : [];
+    const seen = new Set();
+    list.forEach((entry) => {
+      const speaker = entry && typeof entry === "object" ? entry : {};
+      let role = trim(speaker.role);
+      if (!role || seen.has(role)) {
+        role = nextAvailableRole(seen);
+      }
+      speaker.role = role;
+      seen.add(role);
+    });
+    return list;
+  }
+
   function speakerBucketCueClass(role) {
     const text = trim(role);
     if (!text) {
@@ -245,6 +284,8 @@
     socialEntries,
     sourceLabel,
     speakerBucketCueClass,
+    nextAvailableRole,
+    dedupeSpeakerRoles,
     placeholderFileName,
     attachPlaceholderFile,
     summarize,

@@ -585,12 +585,10 @@
   }
 
   function nextRole() {
-    const used = {};
-    state.speakers.forEach((s) => {
-      used[s.role] = true;
-    });
-    const free = ES.SPEAKER_BUCKETS.find((bucket) => !used[bucket]);
-    return free || `Guest ${state.speakers.length}`;
+    // Delegate to the model so add-a-source always assigns the next sensible
+    // unused bucket (Host → Guest 1 → Guest 2 → Guest 3 …, reusing freed slots)
+    // and never duplicates an existing default role.
+    return ES.nextAvailableRole(state.speakers.map((s) => s.role));
   }
 
   function setPageIntro(mode) {
@@ -1629,6 +1627,9 @@
       return;
     }
     state = SI.sanitizeSetupDraft(state, showContextForSanitize());
+    // Enforce unique speaker roles after any add/remove so no two cards, tabs,
+    // or summary entries ever show the same default bucket.
+    ES.dedupeSpeakerRoles(state.speakers);
   }
 
   function readSetupFormState() {
